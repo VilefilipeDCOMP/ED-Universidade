@@ -1,0 +1,3 @@
+# Configurações com credenciais
+config/*.json
+!config/*.example.json

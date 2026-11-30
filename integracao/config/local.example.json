@@ -1,0 +1,54 @@
+{
+  "variables" : [
+    {
+      "name" : "OLTP_HOST",
+      "value" : "",
+      "description" : ""
+    },
+    {
+      "name" : "OLTP_PORT",
+      "value" : "",
+      "description" : ""
+    },
+    {
+      "name" : "OLTP_DATABASE",
+      "value" : "",
+      "description" : ""
+    },
+    {
+      "name" : "OLTP_USER",
+      "value" : "",
+      "description" : ""
+    },
+    {
+      "name" : "OLTP_PASSWORD",
+      "value" : "",
+      "description" : ""
+    },
+    {
+      "name" : "DW_HOST",
+      "value" : "",
+      "description" : ""
+    },
+    {
+      "name" : "DW_PORT",
+      "value" : "",
+      "description" : ""
+    },
+    {
+      "name" : "DW_DATABASE",
+      "value" : "",
+      "description" : ""
+    },
+    {
+      "name" : "DW_USER",
+      "value" : "",
+      "description" : ""
+    },
+    {
+      "name" : "DW_PASSWORD",
+      "value" : "",
+      "description" : ""
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pipeline>
+  <info>
+    <capture_transform_performance>N</capture_transform_performance>
+    <transform_performance_capturing_delay>1000</transform_performance_capturing_delay>
+    <transform_performance_capturing_size_limit>100</transform_performance_capturing_size_limit>
+    <pipeline_status>-1</pipeline_status>
+    <parameters/>
+    <name>fato_turma_csv</name>
+    <name_sync_with_filename>Y</name_sync_with_filename>
+    <created_user>-</created_user>
+    <modified_user>-</modified_user>
+    <created_date>2026/11/29 20:38:28.208</created_date>
+    <modified_date>2026/11/29 20:40:43.393</modified_date>
+    <created_hop_version/>
+    <modified_hop_version>2.20.0</modified_hop_version>
+  </info>
+  <transform>
+    <type>TableInput</type>
+    <name>Extrair fatos das turmas CSV</name>
+    <sql>SELECT
+    d.id_disciplina,
+    dep.id_departamento,
+    s.id_semestre,
+    t.codigo_turma,
+    t.situacao_turma,
+    t.matriculados AS qtd_matriculados,
+    NULL::NUMERIC AS media_notas,
+    NULL::INTEGER AS qtd_aprovados,
+    NULL::INTEGER AS qtd_reprovados,
+    NULL::NUMERIC AS soma_notas,
+    NULL::INTEGER AS qtd_alunos_com_nota,
+    'CSV' AS fonte_origem,
+    CONCAT(t.arquivo, ':', t.linha) AS id_origem
+FROM stg.turma_graduacao t
+JOIN dw.dim_disciplina d
+    ON t.codigo_componente = d.codigo
+    AND d.origem_versao = 'CSV'
+JOIN dw.dim_departamento dep
+    ON TRIM(d.departamento) = dep.codigo
+JOIN dw.dim_semestre s
+    ON t.ano = s.ano
+    AND t.periodo = s.periodo;</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <variables_active>N</variables_active>
+    <connection>universidade_dw</connection>
+    <lookup/>
+    <sql_from_file/>
+    <use_named_parameters>Y</use_named_parameters>
+    <specify_fields>N</specify_fields>
+    <validate_specified_fields>N</validate_specified_fields>
+    <fields/>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>320</xloc>
+      <yloc>256</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <transform>
+    <type>InsertUpdate</type>
+    <name>Carregar fato_turma</name>
+    <lookup>
+      <key>
+        <name>fonte_origem</name>
+        <field>fonte_origem</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>id_origem</name>
+        <field>id_origem</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <value>
+        <name>id_disciplina</name>
+        <rename>id_disciplina</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>id_departamento</name>
+        <rename>id_departamento</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>id_semestre</name>
+        <rename>id_semestre</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>codigo_turma</name>
+        <rename>codigo_turma</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>situacao_turma</name>
+        <rename>situacao_turma</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>qtd_matriculados</name>
+        <rename>qtd_matriculados</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>media_notas</name>
+        <rename>media_notas</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>qtd_aprovados</name>
+        <rename>qtd_aprovados</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>qtd_reprovados</name>
+        <rename>qtd_reprovados</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>soma_notas</name>
+        <rename>soma_notas</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>qtd_alunos_com_nota</name>
+        <rename>qtd_alunos_com_nota</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>fonte_origem</name>
+        <rename>fonte_origem</rename>
+        <update>N</update>
+      </value>
+      <value>
+        <name>id_origem</name>
+        <rename>id_origem</rename>
+        <update>N</update>
+      </value>
+      <schema>dw</schema>
+      <table>fato_turma</table>
+    </lookup>
+    <commit>1000</commit>
+    <update_bypassed>N</update_bypassed>
+    <connection>universidade_dw</connection>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>592</xloc>
+      <yloc>256</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <order>
+    <hop>
+      <from>Extrair fatos das turmas CSV</from>
+      <to>Carregar fato_turma</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <notepads/>
+  <attributes/>
+  <transform_error_handling/>
+</pipeline>
