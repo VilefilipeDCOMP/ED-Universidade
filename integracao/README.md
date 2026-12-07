@@ -4,9 +4,11 @@
 
 O projeto usa o Apache Hop para carregar os CSVs da UFS e os dados do PostgreSQL e do MongoDB em um Data Warehouse (DW) PostgreSQL.
 
+O workflow tem 20 pipelines e foi executado por completo na AWS em **6 minutos e 57 segundos**.
+
 ## Configuração e execução
 
-Use Docker Compose, `psql` e Apache Hop 2.20.0 com Java compatível. Execute os comandos em `integracao/`.
+Use `psql` e Apache Hop 2.20.0 com Java compatível. Execute os comandos em `integracao/`. Os passos 1 a 3 usam Docker Compose e servem para preparar o ambiente local.
 
 1. Coloque `POSTGRES_PASSWORD=<senha_postgres_local>` no `.env`. Se o banco já existe, use a senha atual.
 
@@ -35,15 +37,32 @@ python -B importar_mongodb.py
 python -B importar_mongodb.py --validar
 ```
 
-4. No primeiro uso, copie a configuração de exemplo.
+4. Crie um arquivo de configuração do Hop para cada ambiente que for usar.
 
 ```bash
 cp config/local.example.json config/local.json
+cp config/local.example.json config/aws.json
 ```
 
-Preencha `OLTP_*` e `DW_*` com o usuário `etl_user`, a senha escolhida e o endereço `127.0.0.1:5433`. Use os bancos `universidade` e `universidade_dw`, respectivamente. O exemplo já aponta o MongoDB para `127.0.0.1:27017`, banco `universidade`. Mantenha `.env` e `config/local.json` fora do Git.
+| Variáveis do Hop | Local | AWS |
+| --- | --- | --- |
+| `OLTP_HOST`, `OLTP_PORT`, `OLTP_DATABASE`, `OLTP_USER`, `OLTP_PASSWORD` | `127.0.0.1:5433`, banco `universidade`, usuário `etl_user` | Endpoint, porta e banco de origem no RDS. Use `etl_user`. |
+| `DW_HOST`, `DW_PORT`, `DW_DATABASE`, `DW_USER`, `DW_PASSWORD` | `127.0.0.1:5433`, banco `universidade_dw`, usuário `etl_user` | Endpoint, porta e banco do DW no RDS. Use `etl_user`. |
+| `MONGO_HOST`, `MONGO_PORT`, `MONGO_DATABASE` | `127.0.0.1:27017`, banco `universidade` | Host, porta e banco MongoDB na AWS. |
 
-Instale o plugin `hop-tech-mongodb` pelo Marketplace e reinicie o Hop. Registre `integracao/` como projeto e associe o ambiente a `config/local.json`. Abra [integracao_principal.hwf](workflows/integracao_principal.hwf) e execute com a configuração `local` (F9).
+Preencha as senhas em cada arquivo. O Hop lê as variáveis do JSON associado ao ambiente. O `.env` usado pelo Compose e o `.env` da raiz usado pelo CRUD são configurações separadas. Mantenha os arquivos com credenciais fora do Git.
+
+Na AWS, use um usuário de leitura para o MongoDB. Se a conexão exigir autenticação, configure usuário, senha e banco de autenticação no metadata `universidade_mongodb` da cópia usada para rodar na AWS. Use variáveis como `${MONGO_USER}`, `${MONGO_PASSWORD}` e `${MONGO_AUTH_SOURCE}` nesses campos e preencha seus valores no arquivo do ambiente. Configure o TLS das conexões conforme o ambiente de destino. [Conexão MongoDB no Hop](https://hop.apache.org/manual/latest/metadata-types/mongodb-connection.html) · [TLS no RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.SSL.html)
+
+5. Na AWS, crie o DW e, se necessário, a role `etl_user` com uma conta de administração. Aplique `grant_oltp.sql` no banco de origem. Em um DW novo, aplique `create_dw.sql` seguido de `grant_dw.sql`. Use `psql -f`, como no passo 2, com os endpoints e bancos da AWS. O script `grant_dw.sql` também prepara as estruturas de apoio do MongoDB. O workflow usa `etl_user` para ler o PostgreSQL de origem e gravar no DW.
+
+6. Instale o plugin `hop-tech-mongodb` pelo Marketplace e reinicie o Hop. Registre `integracao/` como projeto, associe o ambiente ao JSON escolhido e teste as conexões. Abra [integracao_principal.hwf](workflows/integracao_principal.hwf) e execute com a configuração `local` (F9), mesmo quando os bancos estiverem na AWS.
+
+7. Para rodar as consultas analíticas, use os dados de conexão do DW. No terminal, defina `DW_HOST`, `DW_PORT`, `DW_USER` e `DW_DATABASE` com os valores do ambiente escolhido.
+
+```bash
+psql -h "$DW_HOST" -p "$DW_PORT" -U "$DW_USER" -d "$DW_DATABASE" -v ON_ERROR_STOP=1 -f sql/consultas_analiticas.sql
+```
 
 ## Regras de integração
 
