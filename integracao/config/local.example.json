@@ -52,7 +52,7 @@
     },
     {
       "name" : "MONGO_HOST",
-      "value" : "127.0.0.1",
+      "value" : "",
       "description" : ""
     },
     {
@@ -62,7 +62,7 @@
     },
     {
       "name" : "MONGO_DATABASE",
-      "value" : "universidade",
+      "value" : "",
       "description" : ""
     }
   ]
