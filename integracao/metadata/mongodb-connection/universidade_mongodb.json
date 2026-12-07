@@ -1,0 +1,7 @@
+{
+  "name": "universidade_mongodb",
+  "connectionType": "STANDARD",
+  "hostname": "${MONGO_HOST}",
+  "port": "${MONGO_PORT}",
+  "dbName": "${MONGO_DATABASE}"
+}

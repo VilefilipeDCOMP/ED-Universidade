@@ -49,6 +49,21 @@
       "name" : "DW_PASSWORD",
       "value" : "",
       "description" : ""
+    },
+    {
+      "name" : "MONGO_HOST",
+      "value" : "127.0.0.1",
+      "description" : ""
+    },
+    {
+      "name" : "MONGO_PORT",
+      "value" : "27017",
+      "description" : ""
+    },
+    {
+      "name" : "MONGO_DATABASE",
+      "value" : "universidade",
+      "description" : ""
     }
   ]
 }

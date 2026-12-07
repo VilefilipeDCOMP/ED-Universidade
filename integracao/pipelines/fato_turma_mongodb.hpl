@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pipeline>
+  <info>
+    <capture_transform_performance>N</capture_transform_performance>
+    <transform_performance_capturing_delay>1000</transform_performance_capturing_delay>
+    <transform_performance_capturing_size_limit>100</transform_performance_capturing_size_limit>
+    <pipeline_status>-1</pipeline_status>
+    <parameters/>
+    <name>fato_turma_mongodb</name>
+    <name_sync_with_filename>Y</name_sync_with_filename>
+    <modified_hop_version>2.20.0</modified_hop_version>
+  </info>
+  <transform>
+    <type>MongoDbInput</type>
+    <name>Ler turmas e notas do MongoDB</name>
+    <connection>universidade_mongodb</connection>
+    <collection>turma</collection>
+    <json_query>[
+  {"$lookup": {"from": "disciplina", "localField": "cod_disc", "foreignField": "cod_disc", "pipeline": [{"$project": {"_id": 0, "nome": 1, "depto_responsavel": 1, "creditos": 1, "pre_req": 1}}], "as": "disciplinas"}},
+  {"$lookup": {"from": "cursa", "localField": "id_turma", "foreignField": "id_turma", "pipeline": [{"$project": {"_id": 0, "nota": 1}}], "as": "matriculas"}},
+  {"$project": {"_id": 0, "id_turma": 1, "cod_disc": 1, "numero": 1, "ano": 1, "semestre": 1, "disciplina": {"$arrayElemAt": ["$disciplinas", 0]}, "notas": {"$map": {"input": "$matriculas", "as": "matricula", "in": {"$ifNull": ["$$matricula.nota", null]}}}}}
+]</json_query>
+    <fields_name/>
+    <query_is_pipeline>Y</query_is_pipeline>
+    <output_json>Y</output_json>
+    <execute_for_each_row>N</execute_for_each_row>
+    <mongo_fields/>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>160</xloc>
+      <yloc>160</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+    <json_field_name>documento</json_field_name>
+  </transform>
+  <transform>
+    <name>Buscar turma equivalente no PostgreSQL</name>
+    <type>DBJoin</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>universidade_oltp</connection>
+    <rowlimit>0</rowlimit>
+    <sql>WITH mongo AS (SELECT ?::jsonb AS turma)
+SELECT CASE WHEN d.cod_disc IS NULL THEN 'MONGODB' ELSE 'POSTGRESQL' END AS origem_disciplina,
+       t.id_turma::text AS id_postgresql
+FROM mongo m
+LEFT JOIN universidade.disciplina d
+    ON d.cod_disc = m.turma-&gt;&gt;'cod_disc'
+    AND d.nome = m.turma #&gt;&gt; '{disciplina,nome}'
+    AND d.depto_responsavel IS NOT DISTINCT FROM m.turma #&gt;&gt; '{disciplina,depto_responsavel}'
+    AND d.creditos IS NOT DISTINCT FROM (m.turma #&gt;&gt; '{disciplina,creditos}')::integer
+    AND d.pre_req IS NOT DISTINCT FROM m.turma #&gt;&gt; '{disciplina,pre_req}'
+LEFT JOIN universidade.turma t
+    ON t.cod_disc = d.cod_disc
+    AND t.numero = (m.turma-&gt;&gt;'numero')::integer
+    AND t.ano = (m.turma-&gt;&gt;'ano')::integer
+    AND t.semestre = (m.turma-&gt;&gt;'semestre')::integer</sql>
+    <outer_join>N</outer_join>
+    <replace_vars>N</replace_vars>
+    <parameter>
+      <field>
+        <name>documento</name>
+        <type>String</type>
+      </field>
+    </parameter>
+    <attributes/>
+    <GUI>
+      <xloc>460</xloc>
+      <yloc>160</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <name>Conciliar fato, métricas e chave da turma</name>
+    <type>DBJoin</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>universidade_dw</connection>
+    <rowlimit>0</rowlimit>
+    <sql>SELECT stg.carregar_turma_mongodb(?::jsonb, ?, ?) AS id_turma</sql>
+    <outer_join>N</outer_join>
+    <replace_vars>N</replace_vars>
+    <parameter>
+      <field>
+        <name>documento</name>
+        <type>String</type>
+      </field>
+      <field>
+        <name>origem_disciplina</name>
+        <type>String</type>
+      </field>
+      <field>
+        <name>id_postgresql</name>
+        <type>String</type>
+      </field>
+    </parameter>
+    <attributes/>
+    <GUI>
+      <xloc>770</xloc>
+      <yloc>160</yloc>
+    </GUI>
+  </transform>
+  <order>
+    <hop>
+      <from>Ler turmas e notas do MongoDB</from>
+      <to>Buscar turma equivalente no PostgreSQL</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Buscar turma equivalente no PostgreSQL</from>
+      <to>Conciliar fato, métricas e chave da turma</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <notepads/>
+  <attributes/>
+  <transform_error_handling/>
+</pipeline>

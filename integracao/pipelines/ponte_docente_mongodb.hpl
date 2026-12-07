@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pipeline>
+  <info>
+    <capture_transform_performance>N</capture_transform_performance>
+    <transform_performance_capturing_delay>1000</transform_performance_capturing_delay>
+    <transform_performance_capturing_size_limit>100</transform_performance_capturing_size_limit>
+    <pipeline_status>-1</pipeline_status>
+    <parameters/>
+    <name>ponte_docente_mongodb</name>
+    <name_sync_with_filename>Y</name_sync_with_filename>
+    <modified_hop_version>2.20.0</modified_hop_version>
+  </info>
+  <transform>
+    <type>MongoDbInput</type>
+    <name>Ler vínculos docentes do MongoDB</name>
+    <connection>universidade_mongodb</connection>
+    <collection>leciona</collection>
+    <json_query>[
+  {"$lookup": {"from": "professor", "localField": "mat_professor", "foreignField": "mat_professor", "pipeline": [{"$project": {"_id": 0, "cpf": 1, "mat_professor": 1}}], "as": "professores"}},
+  {"$project": {"_id": 0, "id_turma": 1, "matricula": {"$arrayElemAt": ["$professores.mat_professor", 0]}, "cpf": {"$toString": {"$arrayElemAt": ["$professores.cpf", 0]}}}}
+]</json_query>
+    <fields_name/>
+    <query_is_pipeline>Y</query_is_pipeline>
+    <output_json>N</output_json>
+    <execute_for_each_row>N</execute_for_each_row>
+    <mongo_fields>
+      <mongo_field>
+        <field_name>id_mongodb</field_name>
+        <field_path>$.id_turma</field_path>
+        <field_type>Integer</field_type>
+      </mongo_field>
+      <mongo_field>
+        <field_name>matricula_mongo</field_name>
+        <field_path>$.matricula</field_path>
+        <field_type>String</field_type>
+      </mongo_field>
+      <mongo_field>
+        <field_name>cpf_mongo</field_name>
+        <field_path>$.cpf</field_path>
+        <field_type>String</field_type>
+      </mongo_field>
+    </mongo_fields>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>160</xloc>
+      <yloc>160</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <transform>
+    <name>Identificar professor consolidado</name>
+    <type>DBJoin</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <connection>universidade_oltp</connection>
+    <rowlimit>0</rowlimit>
+    <sql>SELECT
+    CASE WHEN p.mat_professor IS NULL THEN 'MONGODB' ELSE 'POSTGRESQL' END AS fonte_professor,
+    COALESCE(p.mat_professor::text, m.matricula) AS id_professor_origem
+FROM (SELECT ?::numeric AS cpf, ?::text AS matricula) m
+LEFT JOIN universidade.professor p ON p.cpf = m.cpf</sql>
+    <outer_join>N</outer_join>
+    <replace_vars>N</replace_vars>
+    <parameter>
+      <field>
+        <name>cpf_mongo</name>
+        <type>String</type>
+      </field>
+      <field>
+        <name>matricula_mongo</name>
+        <type>String</type>
+      </field>
+    </parameter>
+    <attributes/>
+    <GUI>
+      <xloc>450</xloc>
+      <yloc>160</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <type>DBLookup</type>
+    <name>Localizar turma conciliada</name>
+    <connection>universidade_dw</connection>
+    <cache>Y</cache>
+    <cache_size>0</cache_size>
+    <cache_load_all>N</cache_load_all>
+    <lookup>
+      <schema>stg</schema>
+      <table>turma_mongodb</table>
+      <key>
+        <name>id_mongodb</name>
+        <name2/>
+        <condition>=</condition>
+        <field>id_mongodb</field>
+      </key>
+      <value>
+        <name>id_turma</name>
+        <rename>id_turma</rename>
+        <default/>
+        <type>Integer</type>
+        <trim_type>none</trim_type>
+      </value>
+      <orderby/>
+      <fail_on_multiple>Y</fail_on_multiple>
+      <eat_row_on_failure>N</eat_row_on_failure>
+    </lookup>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>730</xloc>
+      <yloc>160</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <transform>
+    <type>DBLookup</type>
+    <name>Localizar professor no DW</name>
+    <connection>universidade_dw</connection>
+    <cache>Y</cache>
+    <cache_size>0</cache_size>
+    <cache_load_all>N</cache_load_all>
+    <lookup>
+      <schema>dw</schema>
+      <table>dim_professor</table>
+      <key>
+        <name>fonte_professor</name>
+        <name2/>
+        <condition>=</condition>
+        <field>fonte_origem</field>
+      </key>
+      <key>
+        <name>id_professor_origem</name>
+        <name2/>
+        <condition>=</condition>
+        <field>id_origem</field>
+      </key>
+      <value>
+        <name>id_professor</name>
+        <rename>id_professor</rename>
+        <default/>
+        <type>Integer</type>
+        <trim_type>none</trim_type>
+      </value>
+      <orderby/>
+      <fail_on_multiple>Y</fail_on_multiple>
+      <eat_row_on_failure>N</eat_row_on_failure>
+    </lookup>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>1000</xloc>
+      <yloc>160</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <transform>
+    <type>InsertUpdate</type>
+    <name>Carregar ponte_docente</name>
+    <lookup>
+      <key>
+        <name>id_turma</name>
+        <field>id_turma</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>id_professor</name>
+        <field>id_professor</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <value>
+        <name>id_turma</name>
+        <rename>id_turma</rename>
+        <update>N</update>
+      </value>
+      <value>
+        <name>id_professor</name>
+        <rename>id_professor</rename>
+        <update>N</update>
+      </value>
+      <schema>dw</schema>
+      <table>ponte_docente</table>
+    </lookup>
+    <commit>100</commit>
+    <update_bypassed>Y</update_bypassed>
+    <connection>universidade_dw</connection>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>1270</xloc>
+      <yloc>160</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <order>
+    <hop>
+      <from>Ler vínculos docentes do MongoDB</from>
+      <to>Identificar professor consolidado</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Identificar professor consolidado</from>
+      <to>Localizar turma conciliada</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Localizar turma conciliada</from>
+      <to>Localizar professor no DW</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Localizar professor no DW</from>
+      <to>Carregar ponte_docente</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <notepads/>
+  <attributes/>
+  <transform_error_handling/>
+</pipeline>

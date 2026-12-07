@@ -1,3 +1,6 @@
 # Configurações com credenciais
+/.env
 config/*.json
 !config/*.example.json
+
+/turmas_dw.csv

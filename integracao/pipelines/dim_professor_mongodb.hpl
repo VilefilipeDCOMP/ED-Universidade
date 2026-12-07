@@ -1,0 +1,377 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pipeline>
+  <info>
+    <capture_transform_performance>N</capture_transform_performance>
+    <transform_performance_capturing_delay>1000</transform_performance_capturing_delay>
+    <transform_performance_capturing_size_limit>100</transform_performance_capturing_size_limit>
+    <pipeline_status>-1</pipeline_status>
+    <parameters/>
+    <name>dim_professor_mongodb</name>
+    <name_sync_with_filename>Y</name_sync_with_filename>
+    <modified_hop_version>2.20.0</modified_hop_version>
+  </info>
+  <transform>
+    <type>MongoDbInput</type>
+    <name>Ler professores do MongoDB</name>
+    <connection>universidade_mongodb</connection>
+    <collection>professor</collection>
+    <json_query>[
+  {"$lookup": {"from": "usuario", "localField": "cpf", "foreignField": "cpf", "pipeline": [{"$project": {"_id": 0, "nome": 1}}], "as": "usuarios"}},
+  {"$lookup": {"from": "departamento", "localField": "departamento", "foreignField": "cod_depto", "pipeline": [{"$project": {"_id": 0, "nome": 1}}], "as": "departamentos"}},
+  {"$project": {"_id": 0, "mat_professor": 1, "cpf": {"$toString": "$cpf"}, "nome": {"$arrayElemAt": ["$usuarios.nome", 0]}, "tipo_jornada_trabalho": 1, "formacao": 1, "lotacao": {"$arrayElemAt": ["$departamentos.nome", 0]}}}
+]</json_query>
+    <fields_name/>
+    <query_is_pipeline>Y</query_is_pipeline>
+    <output_json>N</output_json>
+    <execute_for_each_row>N</execute_for_each_row>
+    <mongo_fields>
+      <mongo_field>
+        <field_name>matricula_mongo</field_name>
+        <field_path>$.mat_professor</field_path>
+        <field_type>String</field_type>
+      </mongo_field>
+      <mongo_field>
+        <field_name>cpf_mongo</field_name>
+        <field_path>$.cpf</field_path>
+        <field_type>String</field_type>
+      </mongo_field>
+      <mongo_field>
+        <field_name>nome_mongo</field_name>
+        <field_path>$.nome</field_path>
+        <field_type>String</field_type>
+      </mongo_field>
+      <mongo_field>
+        <field_name>jornada_mongo</field_name>
+        <field_path>$.tipo_jornada_trabalho</field_path>
+        <field_type>String</field_type>
+      </mongo_field>
+      <mongo_field>
+        <field_name>formacao_mongo</field_name>
+        <field_path>$.formacao</field_path>
+        <field_type>String</field_type>
+      </mongo_field>
+      <mongo_field>
+        <field_name>lotacao_mongo</field_name>
+        <field_path>$.lotacao</field_path>
+        <field_type>String</field_type>
+      </mongo_field>
+    </mongo_fields>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>160</xloc>
+      <yloc>160</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <transform>
+    <name>Localizar professor pelo CPF</name>
+    <type>StreamLookup</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <from>Ler identidades docentes do PostgreSQL</from>
+    <input_sorted>N</input_sorted>
+    <preserve_memory>N</preserve_memory>
+    <sorted_list>N</sorted_list>
+    <integer_pair>N</integer_pair>
+    <lookup>
+      <key>
+        <name>cpf_mongo</name>
+        <field>cpf</field>
+      </key>
+      <value>
+        <name>id_origem</name>
+        <rename>matricula_pg</rename>
+        <default/>
+        <type>String</type>
+      </value>
+      <value>
+        <name>nome</name>
+        <rename>nome_pg</rename>
+        <default/>
+        <type>String</type>
+      </value>
+      <value>
+        <name>jornada_trabalho</name>
+        <rename>jornada_pg</rename>
+        <default/>
+        <type>String</type>
+      </value>
+      <value>
+        <name>formacao</name>
+        <rename>formacao_pg</rename>
+        <default/>
+        <type>String</type>
+      </value>
+      <value>
+        <name>lotacao</name>
+        <rename>lotacao_pg</rename>
+        <default/>
+        <type>String</type>
+      </value>
+    </lookup>
+    <attributes/>
+    <GUI>
+      <xloc>450</xloc>
+      <yloc>160</yloc>
+    </GUI>
+  </transform>
+  <transform>
+    <type>ScriptValueMod</type>
+    <name>Selecionar origem e normalizar professor</name>
+    <jsScripts>
+      <jsScript>
+        <jsScript_type>0</jsScript_type>
+        <jsScript_name>Script 1</jsScript_name>
+        <jsScript_script>var equivalente = matricula_pg != null;
+var fonte_origem = equivalente ? "POSTGRESQL" : "MONGODB";
+var id_origem = equivalente ? matricula_pg : matricula_mongo;
+var nome = equivalente ? nome_pg : nome_mongo;
+if (nome == null) {
+    nome = "Professor sem nome (" + matricula_mongo + ")";
+}
+
+var jornadas = {
+    "20h": "20 HORAS SEMANAIS",
+    "40h": "40 HORAS SEMANAIS",
+    "DE": "DEDICAÇÃO EXCLUSIVA"
+};
+var jornada_trabalho = equivalente ? jornada_pg : jornadas[String(jornada_mongo)] || null;
+var formacao = equivalente ? formacao_pg : maiusculas(formacao_mongo);
+var lotacao = equivalente ? lotacao_pg : maiusculas(lotacao_mongo);
+
+function maiusculas(valor) {
+    return valor == null ? null : String(valor).toUpperCase();
+}
+
+var nome_normalizado = String(
+    java.text.Normalizer.normalize(
+        String(nome).toUpperCase(),
+        java.text.Normalizer.Form.NFKD
+    )
+)
+    .replace(/[^\x00-\x7F]/g, "")
+    .replace(/'+/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();</jsScript_script>
+      </jsScript>
+    </jsScripts>
+    <fields>
+      <field>
+        <name>nome_normalizado</name>
+        <rename>nome_normalizado</rename>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>fonte_origem</name>
+        <rename>fonte_origem</rename>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>id_origem</name>
+        <rename>id_origem</rename>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>nome</name>
+        <rename>nome</rename>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>jornada_trabalho</name>
+        <rename>jornada_trabalho</rename>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>formacao</name>
+        <rename>formacao</rename>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>lotacao</name>
+        <rename>lotacao</rename>
+        <type>String</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+    </fields>
+    <optimizationLevel>9</optimizationLevel>
+    <languageVersion>ES6</languageVersion>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>740</xloc>
+      <yloc>160</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <transform>
+    <type>InsertUpdate</type>
+    <name>Carregar dim_professor</name>
+    <lookup>
+      <key>
+        <name>fonte_origem</name>
+        <field>fonte_origem</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <key>
+        <name>id_origem</name>
+        <field>id_origem</field>
+        <condition>=</condition>
+        <name2/>
+      </key>
+      <value>
+        <name>nome</name>
+        <rename>nome</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>nome_normalizado</name>
+        <rename>nome_normalizado</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>jornada_trabalho</name>
+        <rename>jornada_trabalho</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>formacao</name>
+        <rename>formacao</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>lotacao</name>
+        <rename>lotacao</rename>
+        <update>Y</update>
+      </value>
+      <value>
+        <name>fonte_origem</name>
+        <rename>fonte_origem</rename>
+        <update>N</update>
+      </value>
+      <value>
+        <name>id_origem</name>
+        <rename>id_origem</rename>
+        <update>N</update>
+      </value>
+      <schema>dw</schema>
+      <table>dim_professor</table>
+    </lookup>
+    <commit>100</commit>
+    <update_bypassed>N</update_bypassed>
+    <connection>universidade_dw</connection>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>1030</xloc>
+      <yloc>160</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <transform>
+    <type>TableInput</type>
+    <name>Ler identidades docentes do PostgreSQL</name>
+    <sql>SELECT
+    p.cpf::text AS cpf,
+    u.nome,
+    CASE p.tipo_jornada_trabalho
+        WHEN '20h' THEN '20 HORAS SEMANAIS'
+        WHEN '40h' THEN '40 HORAS SEMANAIS'
+        WHEN 'DE' THEN 'DEDICAÇÃO EXCLUSIVA'
+    END AS jornada_trabalho,
+    UPPER(p.formacao::text) AS formacao,
+    UPPER(d.nome) AS lotacao,
+    p.mat_professor::text AS id_origem
+FROM universidade.professor p
+LEFT JOIN universidade.usuario u
+    ON p.cpf = u.cpf
+LEFT JOIN universidade.departamento d
+    ON p.departamento = d.cod_depto
+WHERE p.cpf IS NOT NULL;</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <variables_active>N</variables_active>
+    <connection>universidade_oltp</connection>
+    <lookup/>
+    <sql_from_file/>
+    <use_named_parameters>Y</use_named_parameters>
+    <specify_fields>N</specify_fields>
+    <validate_specified_fields>N</validate_specified_fields>
+    <fields/>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>160</xloc>
+      <yloc>320</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <order>
+    <hop>
+      <from>Ler professores do MongoDB</from>
+      <to>Localizar professor pelo CPF</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Localizar professor pelo CPF</from>
+      <to>Selecionar origem e normalizar professor</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Selecionar origem e normalizar professor</from>
+      <to>Carregar dim_professor</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ler identidades docentes do PostgreSQL</from>
+      <to>Localizar professor pelo CPF</to>
+      <enabled>Y</enabled>
+    </hop>
+  </order>
+  <notepads/>
+  <attributes/>
+  <transform_error_handling/>
+</pipeline>
