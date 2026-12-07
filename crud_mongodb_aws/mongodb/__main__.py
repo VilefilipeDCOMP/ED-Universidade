@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import shutil
 import sys
+from urllib.parse import quote
 
 from dotenv import load_dotenv
 from pymongo import MongoClient
@@ -19,6 +20,7 @@ from pymongo.errors import (
 )
 
 from .esquema import TABELAS, inicializar
+from .importacao import importar_dump, ler_dump_original
 from .repositorio import Universidade
 
 
@@ -291,7 +293,7 @@ def erro_amigavel(erro):
         return "Já existe um registro com a mesma chave primária ou chave única."
     if isinstance(erro, (ServerSelectionTimeoutError, ConnectionFailure)):
         return (
-            "Não foi possível conectar ao MongoDB. Verifique MONGODB_URI no .env, "
+            "Não foi possível conectar ao MongoDB. Verifique a configuração no .env, "
             "a conexão de rede e a porta 27017 no Security Group da AWS."
         )
     if isinstance(erro, OperationFailure):
@@ -378,17 +380,94 @@ def menu(repo):
             print("Opção inválida.")
 
 
+def mostrar_resumo_importacao(resultado, *, somente_leitura=False):
+    for nome, resumo in resultado.colecoes.items():
+        if somente_leitura:
+            print(
+                f"{nome}: origem={resumo.origem}, a_inserir={resumo.inseridos}, "
+                f"ja_existentes={resumo.ja_existentes}, preservados={resumo.preservados_extras}, "
+                f"total_previsto={resumo.total_final}"
+            )
+        else:
+            print(
+                f"{nome}: origem={resumo.origem}, inseridos={resumo.inseridos}, "
+                f"ja_existentes={resumo.ja_existentes}, preservados={resumo.preservados_extras}, "
+                f"total={resumo.total_final}"
+            )
+    total_inseridos = sum(r.inseridos for r in resultado.colecoes.values())
+    total_documentos = sum(r.total_final for r in resultado.colecoes.values())
+    if somente_leitura:
+        print(
+            f"Verificação somente leitura concluída (nenhum documento alterado): "
+            f"{total_inseridos} a inserir, {total_documentos} documento(s) previstos "
+            f"e {resultado.referencias_validadas} referência(s) validada(s) em {len(resultado.colecoes)} coleções."
+        )
+    else:
+        print(
+            f"Importação concluída: {total_inseridos} inserido(s), {total_documentos} documento(s) "
+            f"e {resultado.referencias_validadas} referência(s) validada(s) em {len(resultado.colecoes)} coleções."
+        )
+    if resultado.sequencias:
+        contadores = ", ".join(f"{nome}={valor}" for nome, valor in sorted(resultado.sequencias.items()))
+        rotulo = "Contadores previstos" if somente_leitura else "Contadores"
+        print(f"{rotulo}: {contadores}")
+
+
+def uri_mongodb():
+    pasta_crud = Path(__file__).resolve().parents[1]
+    load_dotenv(pasta_crud.parent / ".env")
+    host = os.environ.get("MONGO_HOST", "").strip()
+    porta = os.environ.get("MONGO_PORT", "").strip()
+    usuario = os.environ.get("MONGO_USER", "")
+    senha = os.environ.get("MONGO_PASSWORD", "")
+    banco = os.environ.get("MONGO_DATABASE", "").strip()
+    autenticacao = os.environ.get("MONGO_AUTH_SOURCE", "").strip()
+
+    if not any((host, porta, usuario, senha, banco, autenticacao)):
+        if not os.environ.get("MONGODB_URI"):
+            load_dotenv(pasta_crud / ".env")
+        uri = os.environ.get("MONGODB_URI")
+        if not uri:
+            raise ValueError("Configure MONGO_HOST e MONGO_DATABASE no .env da raiz ou defina MONGODB_URI.")
+        return uri
+
+    if not host or not banco:
+        raise ValueError("Informe MONGO_HOST e MONGO_DATABASE ao usar as variáveis MONGO_*.")
+    porta = porta or "27017"
+    if not porta.isascii() or not porta.isdecimal() or len(porta) > 5 or not 1 <= int(porta) <= 65535:
+        raise ValueError("MONGO_PORT deve ser uma porta entre 1 e 65535.")
+    if bool(usuario) != bool(senha):
+        raise ValueError("Informe MONGO_USER e MONGO_PASSWORD juntos.")
+
+    autoridade = f"{host}:{porta}"
+    if usuario:
+        autoridade = f"{quote(usuario, safe='')}:{quote(senha, safe='')}@{autoridade}"
+    uri = f"mongodb://{autoridade}/{quote(banco, safe='')}"
+    if autenticacao:
+        uri += f"?authSource={quote(autenticacao, safe='')}"
+    return uri
+
+
 def main():
     parser = ArgumentParser(description="Projeto lógico da universidade no MongoDB")
     comandos = parser.add_mutually_exclusive_group()
     comandos.add_argument("--inicializar", action="store_true", help="cria coleções, validadores e índices")
+    comandos.add_argument("--importar-dump", action="store_true", help="importa o dump original preservando registros existentes")
     comandos.add_argument("--recuperar", metavar="TOKEN", help="retoma uma operação interrompida")
+    parser.add_argument(
+        "--somente-leitura",
+        action="store_true",
+        help="valida a importação do dump sem gravar nem alterar nada no banco",
+    )
     args = parser.parse_args()
 
-    load_dotenv(Path(__file__).resolve().parents[1] / ".env")
-    uri = os.environ.get("MONGODB_URI")
-    if not uri:
-        parser.error("Configure MONGODB_URI no .env ou no ambiente.")
+    if args.somente_leitura and not args.importar_dump:
+        parser.error("--somente-leitura só pode ser usado junto com --importar-dump.")
+
+    try:
+        uri = uri_mongodb()
+    except ValueError as erro:
+        parser.error(str(erro))
     try:
         with MongoClient(uri, serverSelectionTimeoutMS=6000) as cliente:
             banco = cliente.get_default_database()
@@ -396,6 +475,10 @@ def main():
             if args.inicializar:
                 inicializar(banco)
                 print(f"Banco {banco.name} inicializado com {len(TABELAS)} coleções do esquema.")
+            elif args.importar_dump:
+                originais = ler_dump_original()
+                resultado = importar_dump(banco, originais, somente_leitura=args.somente_leitura)
+                mostrar_resumo_importacao(resultado, somente_leitura=args.somente_leitura)
             elif args.recuperar:
                 Universidade(banco).recuperar(args.recuperar)
                 print("Operação recuperada.")
