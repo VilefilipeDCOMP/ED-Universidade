@@ -19,6 +19,10 @@ from mongodb.esquema import CONTROLE, TABELAS, inicializar
 from mongodb.importacao import ConflitoImportacao, importar_dump, ler_dump_original
 from mongodb.repositorio import Universidade
 
+MONGO_CAMPOS_VAZIOS = dict.fromkeys((
+    "MONGO_HOST", "MONGO_PORT", "MONGO_USER", "MONGO_PASSWORD", "MONGO_DATABASE", "MONGO_AUTH_SOURCE",
+), "")
+
 
 def _uri_teste_local():
     uri = os.environ.get("MONGODB_URI_TESTE")
@@ -486,9 +490,10 @@ class TesteImportacaoDump(unittest.TestCase):
         self.assertIn("Banco ocupado pela operação 65f000000000000000000001", str(contexto.exception))
         self.assertEqual(self.banco["usuario"].count_documents({}), 0)
 
-    def test_cli_importar_dump_usa_mongodb_uri_sem_ler_env(self):
+    def test_cli_importar_dump_aceita_mongodb_uri(self):
         self._criar_preexistentes_sem_conflito()
         ambiente = {
+            **MONGO_CAMPOS_VAZIOS,
             "PATH": os.environ.get("PATH", ""),
             "MONGODB_URI": self._uri_banco_atual(),
         }
@@ -576,6 +581,7 @@ class TesteImportacaoDump(unittest.TestCase):
             f"?authSource={self.nome_banco}"
         )
         ambiente = {
+            **MONGO_CAMPOS_VAZIOS,
             "PATH": os.environ.get("PATH", ""),
             "MONGODB_URI": uri_leitor,
         }

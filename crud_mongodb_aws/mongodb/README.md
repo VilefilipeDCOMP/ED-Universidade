@@ -333,11 +333,18 @@ Execute os comandos a partir da pasta `crud_mongodb_aws/`.
 pip install -r requirements.txt
 ```
 
-Crie o arquivo `.env` em `crud_mongodb_aws/` com a URI do banco na AWS:
+Preencha o `.env` da raiz do projeto. Use os dados da sua conexão:
 
 ```env
-MONGODB_URI=mongodb://usuario:senha@<host_aws>:27017/universidade
+MONGO_HOST=<host>
+MONGO_PORT=27017
+MONGO_USER=<usuario>
+MONGO_PASSWORD=<senha>
+MONGO_DATABASE=universidade
+MONGO_AUTH_SOURCE=<banco_de_autenticacao>
 ```
+
+O CRUD e o importador montam a URI com essas variáveis. A configuração por campos tem prioridade sobre `MONGODB_URI`. Para usar uma URI pronta, deixe os campos `MONGO_*` vazios e defina `MONGODB_URI` no ambiente ou no `.env`. O arquivo antigo em `crud_mongodb_aws/.env` continua aceito para a URI. Em um servidor local sem autenticação, deixe usuário, senha e banco de autenticação vazios.
 
 ### 2. Inicializar o esquema no MongoDB
 

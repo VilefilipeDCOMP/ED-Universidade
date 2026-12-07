@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import shutil
 import sys
+from urllib.parse import quote
 
 from dotenv import load_dotenv
 from pymongo import MongoClient
@@ -292,7 +293,7 @@ def erro_amigavel(erro):
         return "Já existe um registro com a mesma chave primária ou chave única."
     if isinstance(erro, (ServerSelectionTimeoutError, ConnectionFailure)):
         return (
-            "Não foi possível conectar ao MongoDB. Verifique MONGODB_URI no .env, "
+            "Não foi possível conectar ao MongoDB. Verifique a configuração no .env, "
             "a conexão de rede e a porta 27017 no Security Group da AWS."
         )
     if isinstance(erro, OperationFailure):
@@ -412,6 +413,41 @@ def mostrar_resumo_importacao(resultado, *, somente_leitura=False):
         print(f"{rotulo}: {contadores}")
 
 
+def uri_mongodb():
+    pasta_crud = Path(__file__).resolve().parents[1]
+    load_dotenv(pasta_crud.parent / ".env")
+    host = os.environ.get("MONGO_HOST", "").strip()
+    porta = os.environ.get("MONGO_PORT", "").strip()
+    usuario = os.environ.get("MONGO_USER", "")
+    senha = os.environ.get("MONGO_PASSWORD", "")
+    banco = os.environ.get("MONGO_DATABASE", "").strip()
+    autenticacao = os.environ.get("MONGO_AUTH_SOURCE", "").strip()
+
+    if not any((host, porta, usuario, senha, banco, autenticacao)):
+        if not os.environ.get("MONGODB_URI"):
+            load_dotenv(pasta_crud / ".env")
+        uri = os.environ.get("MONGODB_URI")
+        if not uri:
+            raise ValueError("Configure MONGO_HOST e MONGO_DATABASE no .env da raiz ou defina MONGODB_URI.")
+        return uri
+
+    if not host or not banco:
+        raise ValueError("Informe MONGO_HOST e MONGO_DATABASE ao usar as variáveis MONGO_*.")
+    porta = porta or "27017"
+    if not porta.isascii() or not porta.isdecimal() or len(porta) > 5 or not 1 <= int(porta) <= 65535:
+        raise ValueError("MONGO_PORT deve ser uma porta entre 1 e 65535.")
+    if bool(usuario) != bool(senha):
+        raise ValueError("Informe MONGO_USER e MONGO_PASSWORD juntos.")
+
+    autoridade = f"{host}:{porta}"
+    if usuario:
+        autoridade = f"{quote(usuario, safe='')}:{quote(senha, safe='')}@{autoridade}"
+    uri = f"mongodb://{autoridade}/{quote(banco, safe='')}"
+    if autenticacao:
+        uri += f"?authSource={quote(autenticacao, safe='')}"
+    return uri
+
+
 def main():
     parser = ArgumentParser(description="Projeto lógico da universidade no MongoDB")
     comandos = parser.add_mutually_exclusive_group()
@@ -428,11 +464,10 @@ def main():
     if args.somente_leitura and not args.importar_dump:
         parser.error("--somente-leitura só pode ser usado junto com --importar-dump.")
 
-    if not os.environ.get("MONGODB_URI"):
-        load_dotenv(Path(__file__).resolve().parents[1] / ".env")
-    uri = os.environ.get("MONGODB_URI")
-    if not uri:
-        parser.error("Configure MONGODB_URI no .env ou no ambiente.")
+    try:
+        uri = uri_mongodb()
+    except ValueError as erro:
+        parser.error(str(erro))
     try:
         with MongoClient(uri, serverSelectionTimeoutMS=6000) as cliente:
             banco = cliente.get_default_database()
