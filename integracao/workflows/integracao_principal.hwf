@@ -5,7 +5,7 @@
   <created_user>-</created_user>
   <modified_user>-</modified_user>
   <created_date>2026/11/29 20:57:44.971</created_date>
-  <modified_date>2026/11/29 21:08:54.146</modified_date>
+  <modified_date>2026/12/07 16:05:49.549</modified_date>
   <created_hop_version/>
   <modified_hop_version>2.20.0</modified_hop_version>
   <parameters/>
@@ -52,7 +52,7 @@
       <name>Carregar departamentos CSV</name>
       <type>PIPELINE</type>
       <attributes/>
-      <xloc>432</xloc>
+      <xloc>464</xloc>
       <yloc>48</yloc>
       <parallel>N</parallel>
       <attributes_hac/>
@@ -80,7 +80,7 @@
       <name>Carregar departamentos PostgreSQL</name>
       <type>PIPELINE</type>
       <attributes/>
-      <xloc>688</xloc>
+      <xloc>720</xloc>
       <yloc>48</yloc>
       <parallel>N</parallel>
       <attributes_hac/>
@@ -108,7 +108,7 @@
       <name>Carregar disciplinas CSV</name>
       <type>PIPELINE</type>
       <attributes/>
-      <xloc>976</xloc>
+      <xloc>1008</xloc>
       <yloc>48</yloc>
       <parallel>N</parallel>
       <attributes_hac/>
@@ -136,7 +136,7 @@
       <name>Carregar disciplinas PostgreSQL</name>
       <type>PIPELINE</type>
       <attributes/>
-      <xloc>1232</xloc>
+      <xloc>1264</xloc>
       <yloc>48</yloc>
       <parallel>N</parallel>
       <attributes_hac/>
@@ -164,7 +164,7 @@
       <name>Carregar professores CSV</name>
       <type>PIPELINE</type>
       <attributes/>
-      <xloc>1232</xloc>
+      <xloc>1264</xloc>
       <yloc>208</yloc>
       <parallel>N</parallel>
       <attributes_hac/>
@@ -192,7 +192,7 @@
       <name>Carregar professores PostgreSQL</name>
       <type>PIPELINE</type>
       <attributes/>
-      <xloc>976</xloc>
+      <xloc>1008</xloc>
       <yloc>208</yloc>
       <parallel>N</parallel>
       <attributes_hac/>
@@ -220,7 +220,7 @@
       <name>Carregar staging das turmas</name>
       <type>PIPELINE</type>
       <attributes/>
-      <xloc>688</xloc>
+      <xloc>720</xloc>
       <yloc>208</yloc>
       <parallel>N</parallel>
       <attributes_hac/>
@@ -248,7 +248,7 @@
       <name>Carregar professores inferidos</name>
       <type>PIPELINE</type>
       <attributes/>
-      <xloc>432</xloc>
+      <xloc>464</xloc>
       <yloc>208</yloc>
       <parallel>N</parallel>
       <attributes_hac/>
@@ -276,7 +276,7 @@
       <name>Carregar semestres CSV</name>
       <type>PIPELINE</type>
       <attributes/>
-      <xloc>432</xloc>
+      <xloc>464</xloc>
       <yloc>432</yloc>
       <parallel>N</parallel>
       <attributes_hac/>
@@ -304,7 +304,7 @@
       <name>Carregar semestres PostgreSQL</name>
       <type>PIPELINE</type>
       <attributes/>
-      <xloc>688</xloc>
+      <xloc>720</xloc>
       <yloc>432</yloc>
       <parallel>N</parallel>
       <attributes_hac/>
@@ -332,7 +332,7 @@
       <name>Carregar fatos CSV</name>
       <type>PIPELINE</type>
       <attributes/>
-      <xloc>976</xloc>
+      <xloc>1008</xloc>
       <yloc>432</yloc>
       <parallel>N</parallel>
       <attributes_hac/>
@@ -360,7 +360,7 @@
       <name>Carregar fatos PostgreSQL</name>
       <type>PIPELINE</type>
       <attributes/>
-      <xloc>1232</xloc>
+      <xloc>1264</xloc>
       <yloc>432</yloc>
       <parallel>N</parallel>
       <attributes_hac/>
@@ -388,7 +388,7 @@
       <name>Carregar ponte CSV</name>
       <type>PIPELINE</type>
       <attributes/>
-      <xloc>1232</xloc>
+      <xloc>1264</xloc>
       <yloc>640</yloc>
       <parallel>N</parallel>
       <attributes_hac/>
@@ -416,7 +416,7 @@
       <name>Carregar ponte PostgreSQL</name>
       <type>PIPELINE</type>
       <attributes/>
-      <xloc>976</xloc>
+      <xloc>1008</xloc>
       <yloc>640</yloc>
       <parallel>N</parallel>
       <attributes_hac/>
@@ -426,8 +426,8 @@
       <description/>
       <type>SUCCESS</type>
       <attributes/>
-      <xloc>48</xloc>
-      <yloc>640</yloc>
+      <xloc>464</xloc>
+      <yloc>992</yloc>
       <parallel>N</parallel>
       <attributes_hac/>
     </action>
@@ -447,6 +447,174 @@ ON CONFLICT (codigo) DO NOTHING;</sql>
       <attributes/>
       <xloc>240</xloc>
       <yloc>48</yloc>
+      <parallel>N</parallel>
+      <attributes_hac/>
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/dim_departamento_mongodb.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile/>
+      <logext/>
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <wait_timeout/>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>Carregar departamentos MongoDB</name>
+      <type>PIPELINE</type>
+      <attributes/>
+      <xloc>464</xloc>
+      <yloc>640</yloc>
+      <parallel>N</parallel>
+      <attributes_hac/>
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/dim_disciplina_mongodb.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile/>
+      <logext/>
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <wait_timeout/>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>Carregar disciplinas MongoDB</name>
+      <type>PIPELINE</type>
+      <attributes/>
+      <xloc>464</xloc>
+      <yloc>816</yloc>
+      <parallel>N</parallel>
+      <attributes_hac/>
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/dim_professor_mongodb.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile/>
+      <logext/>
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <wait_timeout/>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>Carregar professores MongoDB</name>
+      <type>PIPELINE</type>
+      <attributes/>
+      <xloc>720</xloc>
+      <yloc>816</yloc>
+      <parallel>N</parallel>
+      <attributes_hac/>
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/dim_semestre_mongodb.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile/>
+      <logext/>
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <wait_timeout/>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>Carregar semestres MongoDB</name>
+      <type>PIPELINE</type>
+      <attributes/>
+      <xloc>1008</xloc>
+      <yloc>816</yloc>
+      <parallel>N</parallel>
+      <attributes_hac/>
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/fato_turma_mongodb.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile/>
+      <logext/>
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <wait_timeout/>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>Carregar fatos MongoDB</name>
+      <type>PIPELINE</type>
+      <attributes/>
+      <xloc>1008</xloc>
+      <yloc>992</yloc>
+      <parallel>N</parallel>
+      <attributes_hac/>
+    </action>
+    <action>
+      <filename>${PROJECT_HOME}/pipelines/ponte_docente_mongodb.hpl</filename>
+      <params_from_previous>N</params_from_previous>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>N</clear_rows>
+      <clear_files>N</clear_files>
+      <create_parent_folder>N</create_parent_folder>
+      <set_logfile>N</set_logfile>
+      <set_append_logfile>N</set_append_logfile>
+      <logfile/>
+      <logext/>
+      <add_date>N</add_date>
+      <add_time>N</add_time>
+      <loglevel>Basic</loglevel>
+      <wait_until_finished>Y</wait_until_finished>
+      <wait_timeout/>
+      <parameters>
+        <pass_all_parameters>Y</pass_all_parameters>
+      </parameters>
+      <run_configuration>local</run_configuration>
+      <name>Carregar ponte MongoDB</name>
+      <type>PIPELINE</type>
+      <attributes/>
+      <xloc>720</xloc>
+      <yloc>992</yloc>
       <parallel>N</parallel>
       <attributes_hac/>
     </action>
@@ -545,7 +713,7 @@ ON CONFLICT (codigo) DO NOTHING;</sql>
     </hop>
     <hop>
       <from>Carregar ponte PostgreSQL</from>
-      <to>Success</to>
+      <to>Carregar departamentos MongoDB</to>
       <evaluation>Y</evaluation>
       <unconditional>N</unconditional>
       <enabled>Y</enabled>
@@ -560,6 +728,48 @@ ON CONFLICT (codigo) DO NOTHING;</sql>
     <hop>
       <from>Inicializar registros auxiliares</from>
       <to>Carregar departamentos CSV</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Carregar departamentos MongoDB</from>
+      <to>Carregar disciplinas MongoDB</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Carregar disciplinas MongoDB</from>
+      <to>Carregar professores MongoDB</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Carregar professores MongoDB</from>
+      <to>Carregar semestres MongoDB</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Carregar semestres MongoDB</from>
+      <to>Carregar fatos MongoDB</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Carregar fatos MongoDB</from>
+      <to>Carregar ponte MongoDB</to>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Carregar ponte MongoDB</from>
+      <to>Success</to>
       <evaluation>Y</evaluation>
       <unconditional>N</unconditional>
       <enabled>Y</enabled>

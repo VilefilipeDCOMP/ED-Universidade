@@ -1,45 +1,24 @@
-# Integração de Dados (Parte 3)
+# Integração de dados (Parte 3)
 
-Integração dos dados acadêmicos da UFS em um Data Warehouse (DW) com esquema estrela, utilizando PostgreSQL e Apache Hop.
+## Objetivo
 
-## Estado atual
+O projeto usa o Apache Hop para carregar os CSVs da UFS e os dados do PostgreSQL e do MongoDB em um Data Warehouse (DW) PostgreSQL.
 
-- [x] Integração dos CSVs da UFS (turmas de 2020 a 2026).
-- [x] Integração do PostgreSQL (Parte 1).
-- [x] Workflow principal com 14 pipelines ETL.
-- [x] Testes de carga inicial e reexecução em ambiente local.
-- [ ] Integração do MongoDB (Parte 2).
-- [ ] Implantação do DW na AWS RDS.
+O workflow tem 20 pipelines e foi executado por completo na AWS em **6 minutos e 57 segundos**.
 
-## Estrutura do projeto
+## Configuração e execução
 
-| Arquivo ou pasta | Descrição |
-| --- | --- |
-| `analise_csv.ipynb` | Análise exploratória dos CSVs. |
-| `compose.yml` | PostgreSQL local. |
-| `config/` | Configurações dos ambientes. |
-| `data/raw/` | CSVs da UFS. |
-| `metadata/` | Conexões do Apache Hop. |
-| `pipelines/` | Pipelines ETL. |
-| `sql/` | Scripts de criação, permissões e consultas. |
-| `workflows/` | Workflow principal. |
-| `project-config.json` | Configuração do projeto no Hop. |
+Use `psql` e Apache Hop 2.20.0 com Java compatível. Execute os comandos em `integracao/`. Os passos 1 a 3 usam Docker Compose e servem para preparar o ambiente local.
 
-## Modelo dimensional
-
-O schema `stg` recebe e filtra os dados dos CSVs de turmas. O schema `dw` contém quatro dimensões (`dim_departamento`, `dim_disciplina`, `dim_professor` e `dim_semestre`), a tabela `fato_turma` e a tabela ponte `ponte_docente`, que permite associar vários docentes à mesma turma sem duplicar suas métricas.
-
-## Execução local
-
-Requisitos: Docker com Docker Compose, PostgreSQL (versão 17 no container), cliente `psql` e Apache Hop 2.20.0 com Java compatível.
-
-Execute os comandos a partir da pasta `integracao/`.
-
-### 1. Preparar os bancos
+1. Coloque `POSTGRES_PASSWORD=<senha_postgres_local>` no `.env`. Se o banco já existe, use a senha atual.
 
 ```bash
-docker compose up -d
+docker compose up -d --wait postgres mongodb
+```
 
+2. Na primeira instalação, crie o DW e o usuário `etl_user`. Rode o dump só em um banco transacional vazio, pois ele recria o schema `universidade`.
+
+```bash
 psql -h 127.0.0.1 -p 5433 -U postgres -d postgres -c "CREATE DATABASE universidade_dw;"
 psql -h 127.0.0.1 -p 5433 -U postgres -d postgres -c "CREATE ROLE etl_user LOGIN PASSWORD '<senha_etl>';"
 
@@ -50,49 +29,43 @@ psql -h 127.0.0.1 -p 5433 -U postgres -d universidade -v ON_ERROR_STOP=1 -f sql/
 psql -h 127.0.0.1 -p 5433 -U postgres -d universidade_dw -v ON_ERROR_STOP=1 -f sql/grant_dw.sql
 ```
 
-Substitua `<senha_etl>` pela senha escolhida. Os comandos de criação e importação são destinados à instalação inicial: não importe o dump em um banco transacional já preenchido, pois ele recria o schema `universidade`. Em uma instalação limpa, o `DROP SCHEMA` inicial do dump pode gerar um erro esperado.
+3. Para preparar o MongoDB de teste, rode os comandos abaixo em um ambiente virtual Python. O importador serve para os testes locais. Durante o ETL, o Hop lê os dados direto do MongoDB.
 
-### 2. Configurar o Apache Hop
+```bash
+python -m pip install -r ../crud_mongodb_aws/requirements.txt
+python -B importar_mongodb.py
+python -B importar_mongodb.py --validar
+```
+
+4. Crie um arquivo de configuração do Hop para cada ambiente que for usar.
 
 ```bash
 cp config/local.example.json config/local.json
+cp config/local.example.json config/aws.json
 ```
 
-Preencha as variáveis `OLTP_*` e `DW_*` em `config/local.json`:
-
-| Parâmetro | OLTP | DW |
+| Variáveis do Hop | Local | AWS |
 | --- | --- | --- |
-| Host | `127.0.0.1` | `127.0.0.1` |
-| Porta | `5433` | `5433` |
-| Database | `universidade` | `universidade_dw` |
-| Usuário | `etl_user` | `etl_user` |
-| Senha | Senha definida na criação da role | Mesma senha |
+| `OLTP_HOST`, `OLTP_PORT`, `OLTP_DATABASE`, `OLTP_USER`, `OLTP_PASSWORD` | `127.0.0.1:5433`, banco `universidade`, usuário `etl_user` | Endpoint, porta e banco de origem no RDS. Use `etl_user`. |
+| `DW_HOST`, `DW_PORT`, `DW_DATABASE`, `DW_USER`, `DW_PASSWORD` | `127.0.0.1:5433`, banco `universidade_dw`, usuário `etl_user` | Endpoint, porta e banco do DW no RDS. Use `etl_user`. |
+| `MONGO_HOST`, `MONGO_PORT`, `MONGO_DATABASE` | `127.0.0.1:27017`, banco `universidade` | Host, porta e banco MongoDB na AWS. |
 
-1. Registre a pasta `integracao/` como projeto no Hop.
-2. Crie um ambiente associado ao projeto e vincule `config/local.json`.
-3. Ative o ambiente e teste as conexões `universidade_oltp` e `universidade_dw` na aba Metadata.
+Preencha as senhas em cada arquivo. O Hop lê as variáveis do JSON associado ao ambiente. O `.env` usado pelo Compose e o `.env` da raiz usado pelo CRUD são configurações separadas. Mantenha os arquivos com credenciais fora do Git.
 
-Não versione arquivos de configuração com credenciais reais.
+Na AWS, use um usuário de leitura para o MongoDB. Se a conexão exigir autenticação, configure usuário, senha e banco de autenticação no metadata `universidade_mongodb` da cópia usada para rodar na AWS. Use variáveis como `${MONGO_USER}`, `${MONGO_PASSWORD}` e `${MONGO_AUTH_SOURCE}` nesses campos e preencha seus valores no arquivo do ambiente. Configure o TLS das conexões conforme o ambiente de destino. [Conexão MongoDB no Hop](https://hop.apache.org/manual/latest/metadata-types/mongodb-connection.html) · [TLS no RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.SSL.html)
 
-### 3. Executar a integração
+5. Na AWS, crie o DW e, se necessário, a role `etl_user` com uma conta de administração. Aplique `grant_oltp.sql` no banco de origem. Em um DW novo, aplique `create_dw.sql` seguido de `grant_dw.sql`. Use `psql -f`, como no passo 2, com os endpoints e bancos da AWS. O script `grant_dw.sql` também prepara as estruturas de apoio do MongoDB. O workflow usa `etl_user` para ler o PostgreSQL de origem e gravar no DW.
 
-Abra `workflows/integracao_principal.hwf` no Apache Hop e execute com a configuração `local` (F9). O workflow inicializa os registros auxiliares e carrega dimensões, staging, fatos e associações de docentes na ordem necessária.
+6. Instale o plugin `hop-tech-mongodb` pelo Marketplace e reinicie o Hop. Registre `integracao/` como projeto, associe o ambiente ao JSON escolhido e teste as conexões. Abra [integracao_principal.hwf](workflows/integracao_principal.hwf) e execute com a configuração `local` (F9), mesmo quando os bancos estiverem na AWS.
+
+7. Para rodar as consultas analíticas, use os dados de conexão do DW. No terminal, defina `DW_HOST`, `DW_PORT`, `DW_USER` e `DW_DATABASE` com os valores do ambiente escolhido.
+
+```bash
+psql -h "$DW_HOST" -p "$DW_PORT" -U "$DW_USER" -d "$DW_DATABASE" -v ON_ERROR_STOP=1 -f sql/consultas_analiticas.sql
+```
 
 ## Regras de integração
 
-- Apenas turmas de graduação dos CSVs são consideradas, excluindo as canceladas e excluídas. A junção com disciplinas utiliza código e nome.
-- Componentes inativos são mantidos para preservar o histórico. Disciplinas com códigos compartilhados entre fontes são diferenciadas pela origem.
-- Nomes e atributos dos docentes são normalizados. Docentes ausentes no cadastro são inferidos a partir das turmas, com atributos desconhecidos nulos.
-- Departamentos ausentes são associados ao registro `__DESCONHECIDO__`.
-- As turmas são identificadas por origem e identificador, evitando duplicação na reexecução com os mesmos dados.
-- Notas, aprovados e reprovados permanecem nulos quando não há notas disponíveis. A soma das notas e a quantidade de alunos avaliados permitem calcular médias ponderadas.
-
-## Consultas e validação
-
-```bash
-psql -h 127.0.0.1 -p 5433 -U etl_user -d universidade_dw -f sql/consultas_analiticas.sql
-```
-
-As consultas analisam matrículas por semestre e departamento, desempenho por disciplina e quantidade de turmas por professor.
-
-A carga foi validada em um DW vazio, em uma reexecução com os mesmos dados e em um novo database. A execução com MongoDB e AWS ainda está pendente.
+- Os CSVs fornecem as turmas de graduação de 2020 a 2026. A carga ignora turmas canceladas ou excluídas.
+- O DW conta a turma uma vez quando os dois bancos têm a mesma disciplina, número, ano e semestre. Se os valores diferem, usa os do PostgreSQL. A visão `stg.divergencia_turma_mongodb` mostra os valores das duas fontes.
+- A carga inclui turmas que só aparecem em uma fonte. Apenas alunos com nota entram na média e nas contagens de aprovados e reprovados. A nota mínima para aprovação é 5.

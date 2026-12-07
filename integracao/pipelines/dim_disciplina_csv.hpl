@@ -20,7 +20,7 @@
     <name>Ler componentes curriculares</name>
     <filename>${PROJECT_HOME}/data/raw/com-csv-componentes-curriculares-da-ufs.csv</filename>
     <include_filename>N</include_filename>
-    <rownum_field/>
+    <rownum_field>linha_csv</rownum_field>
     <header>Y</header>
     <separator>,</separator>
     <enclosure>"</enclosure>
@@ -376,11 +376,73 @@
         <conditions/>
       </condition>
     </compare>
-    <send_true_to>Selecionar atributos da disciplina</send_true_to>
+    <send_true_to>Ordenar disciplinas CSV</send_true_to>
     <distribute>Y</distribute>
     <copies>1</copies>
     <GUI>
       <xloc>432</xloc>
+      <yloc>288</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <transform>
+    <type>SortRows</type>
+    <name>Ordenar disciplinas CSV</name>
+    <fields>
+      <field>
+        <name>codigo</name>
+        <ascending>Y</ascending>
+        <case_sensitive>Y</case_sensitive>
+        <collator_enabled>N</collator_enabled>
+        <collator_strength>0</collator_strength>
+        <presorted>N</presorted>
+      </field>
+      <field>
+        <name>linha_csv</name>
+        <ascending>N</ascending>
+        <case_sensitive>N</case_sensitive>
+        <collator_enabled>N</collator_enabled>
+        <collator_strength>0</collator_strength>
+        <presorted>N</presorted>
+      </field>
+    </fields>
+    <directory>${java.io.tmpdir}</directory>
+    <sort_prefix>out</sort_prefix>
+    <sort_size>1000000</sort_size>
+    <unique_rows>N</unique_rows>
+    <compress>N</compress>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>640</xloc>
+      <yloc>288</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <transform>
+    <type>Unique</type>
+    <name>Deduplicar disciplinas CSV</name>
+    <count_rows>N</count_rows>
+    <count_field/>
+    <fields>
+      <field>
+        <name>codigo</name>
+        <case_insensitive>N</case_insensitive>
+      </field>
+    </fields>
+    <reject_duplicate_row>N</reject_duplicate_row>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>848</xloc>
       <yloc>288</yloc>
     </GUI>
     <partitioning>
@@ -422,7 +484,7 @@
     <distribute>Y</distribute>
     <copies>1</copies>
     <GUI>
-      <xloc>688</xloc>
+      <xloc>1056</xloc>
       <yloc>288</yloc>
     </GUI>
     <partitioning>
@@ -432,20 +494,116 @@
     <attributes/>
   </transform>
   <transform>
-    <type>InsertUpdate</type>
-    <name>Carregar dim_disciplina</name>
-    <lookup>
-      <key>
+    <type>TableInput</type>
+    <name>Ler disciplinas CSV existentes</name>
+    <sql>SELECT codigo, nome, departamento, cr_total, origem_versao
+FROM dw.dim_disciplina
+WHERE origem_versao = 'CSV';</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <variables_active>N</variables_active>
+    <connection>universidade_dw</connection>
+    <lookup/>
+    <sql_from_file/>
+    <use_named_parameters>Y</use_named_parameters>
+    <specify_fields>N</specify_fields>
+    <validate_specified_fields>N</validate_specified_fields>
+    <fields/>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>1056</xloc>
+      <yloc>128</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <transform>
+    <type>SortRows</type>
+    <name>Ordenar disciplinas existentes</name>
+    <fields>
+      <field>
         <name>codigo</name>
+        <ascending>Y</ascending>
+        <case_sensitive>Y</case_sensitive>
+        <collator_enabled>N</collator_enabled>
+        <collator_strength>0</collator_strength>
+        <presorted>N</presorted>
+      </field>
+    </fields>
+    <directory>${java.io.tmpdir}</directory>
+    <sort_prefix>out</sort_prefix>
+    <sort_size>1000000</sort_size>
+    <unique_rows>N</unique_rows>
+    <compress>N</compress>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>1264</xloc>
+      <yloc>128</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <transform>
+    <type>MergeRows</type>
+    <name>Comparar disciplinas</name>
+    <flag_field>operacao_carga</flag_field>
+    <keys>
+      <key>codigo</key>
+      <key>origem_versao</key>
+    </keys>
+    <values>
+      <value>nome</value>
+      <value>departamento</value>
+      <value>cr_total</value>
+    </values>
+    <reference>Ordenar disciplinas existentes</reference>
+    <compare>Identificar origem CSV</compare>
+    <align_input_layouts>Y</align_input_layouts>
+    <passthrough-fields/>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>1472</xloc>
+      <yloc>208</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <transform>
+    <type>SynchronizeAfterMerge</type>
+    <name>Carregar dim_disciplina</name>
+    <connection>universidade_dw</connection>
+    <commit>1000</commit>
+    <tablename_in_field>N</tablename_in_field>
+    <operation_order_field>operacao_carga</operation_order_field>
+    <use_batch>Y</use_batch>
+    <perform_lookup>N</perform_lookup>
+    <order_insert>new</order_insert>
+    <order_update>changed</order_update>
+    <order_delete/>
+    <lookup>
+      <schema>dw</schema>
+      <table>dim_disciplina</table>
+      <key>
         <field>codigo</field>
         <condition>=</condition>
-        <name2/>
+        <name>codigo</name>
       </key>
       <key>
-        <name>origem_versao</name>
         <field>origem_versao</field>
         <condition>=</condition>
-        <name2/>
+        <name>origem_versao</name>
       </key>
       <value>
         <name>codigo</name>
@@ -472,17 +630,12 @@
         <rename>origem_versao</rename>
         <update>N</update>
       </value>
-      <schema>dw</schema>
-      <table>dim_disciplina</table>
     </lookup>
-    <commit>100</commit>
-    <update_bypassed>N</update_bypassed>
-    <connection>universidade_dw</connection>
     <distribute>Y</distribute>
     <copies>1</copies>
     <GUI>
-      <xloc>1120</xloc>
-      <yloc>288</yloc>
+      <xloc>1680</xloc>
+      <yloc>208</yloc>
     </GUI>
     <partitioning>
       <method>none</method>
@@ -510,7 +663,7 @@
     <distribute>Y</distribute>
     <copies>1</copies>
     <GUI>
-      <xloc>912</xloc>
+      <xloc>1264</xloc>
       <yloc>288</yloc>
     </GUI>
     <partitioning>
@@ -527,6 +680,16 @@
     </hop>
     <hop>
       <from>Filtrar componentes de graduação</from>
+      <to>Ordenar disciplinas CSV</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ordenar disciplinas CSV</from>
+      <to>Deduplicar disciplinas CSV</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Deduplicar disciplinas CSV</from>
       <to>Selecionar atributos da disciplina</to>
       <enabled>Y</enabled>
     </hop>
@@ -536,7 +699,22 @@
       <enabled>Y</enabled>
     </hop>
     <hop>
+      <from>Ler disciplinas CSV existentes</from>
+      <to>Ordenar disciplinas existentes</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ordenar disciplinas existentes</from>
+      <to>Comparar disciplinas</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
       <from>Identificar origem CSV</from>
+      <to>Comparar disciplinas</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Comparar disciplinas</from>
       <to>Carregar dim_disciplina</to>
       <enabled>Y</enabled>
     </hop>

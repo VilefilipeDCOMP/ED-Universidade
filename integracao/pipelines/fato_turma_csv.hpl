@@ -64,20 +64,167 @@ JOIN dw.dim_semestre s
     <attributes/>
   </transform>
   <transform>
-    <type>InsertUpdate</type>
+    <type>SortRows</type>
+    <name>Ordenar fatos CSV</name>
+    <fields>
+      <field>
+        <name>id_origem</name>
+        <ascending>Y</ascending>
+        <case_sensitive>Y</case_sensitive>
+        <collator_enabled>N</collator_enabled>
+        <collator_strength>0</collator_strength>
+        <presorted>N</presorted>
+      </field>
+    </fields>
+    <directory>${java.io.tmpdir}</directory>
+    <sort_prefix>out</sort_prefix>
+    <sort_size>1000000</sort_size>
+    <unique_rows>N</unique_rows>
+    <compress>N</compress>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>560</xloc>
+      <yloc>256</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <transform>
+    <type>TableInput</type>
+    <name>Ler fatos CSV existentes</name>
+    <sql>SELECT
+    id_disciplina,
+    id_departamento,
+    id_semestre,
+    codigo_turma,
+    situacao_turma,
+    qtd_matriculados,
+    media_notas,
+    qtd_aprovados,
+    qtd_reprovados,
+    soma_notas,
+    qtd_alunos_com_nota,
+    fonte_origem,
+    id_origem
+FROM dw.fato_turma
+WHERE fonte_origem = 'CSV';</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <variables_active>N</variables_active>
+    <connection>universidade_dw</connection>
+    <lookup/>
+    <sql_from_file/>
+    <use_named_parameters>Y</use_named_parameters>
+    <specify_fields>N</specify_fields>
+    <validate_specified_fields>N</validate_specified_fields>
+    <fields/>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>320</xloc>
+      <yloc>112</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <transform>
+    <type>SortRows</type>
+    <name>Ordenar fatos existentes</name>
+    <fields>
+      <field>
+        <name>id_origem</name>
+        <ascending>Y</ascending>
+        <case_sensitive>Y</case_sensitive>
+        <collator_enabled>N</collator_enabled>
+        <collator_strength>0</collator_strength>
+        <presorted>N</presorted>
+      </field>
+    </fields>
+    <directory>${java.io.tmpdir}</directory>
+    <sort_prefix>out</sort_prefix>
+    <sort_size>1000000</sort_size>
+    <unique_rows>N</unique_rows>
+    <compress>N</compress>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>560</xloc>
+      <yloc>112</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <transform>
+    <type>MergeRows</type>
+    <name>Comparar fatos</name>
+    <flag_field>operacao_carga</flag_field>
+    <keys>
+      <key>fonte_origem</key>
+      <key>id_origem</key>
+    </keys>
+    <values>
+      <value>id_disciplina</value>
+      <value>id_departamento</value>
+      <value>id_semestre</value>
+      <value>codigo_turma</value>
+      <value>situacao_turma</value>
+      <value>qtd_matriculados</value>
+      <value>media_notas</value>
+      <value>qtd_aprovados</value>
+      <value>qtd_reprovados</value>
+      <value>soma_notas</value>
+      <value>qtd_alunos_com_nota</value>
+    </values>
+    <reference>Ordenar fatos existentes</reference>
+    <compare>Ordenar fatos CSV</compare>
+    <align_input_layouts>Y</align_input_layouts>
+    <passthrough-fields/>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>784</xloc>
+      <yloc>176</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <transform>
+    <type>SynchronizeAfterMerge</type>
     <name>Carregar fato_turma</name>
+    <connection>universidade_dw</connection>
+    <commit>1000</commit>
+    <tablename_in_field>N</tablename_in_field>
+    <operation_order_field>operacao_carga</operation_order_field>
+    <use_batch>Y</use_batch>
+    <perform_lookup>N</perform_lookup>
+    <order_insert>new</order_insert>
+    <order_update>changed</order_update>
+    <order_delete/>
     <lookup>
+      <schema>dw</schema>
+      <table>fato_turma</table>
       <key>
-        <name>fonte_origem</name>
         <field>fonte_origem</field>
         <condition>=</condition>
-        <name2/>
+        <name>fonte_origem</name>
       </key>
       <key>
-        <name>id_origem</name>
         <field>id_origem</field>
         <condition>=</condition>
-        <name2/>
+        <name>id_origem</name>
       </key>
       <value>
         <name>id_disciplina</name>
@@ -144,17 +291,12 @@ JOIN dw.dim_semestre s
         <rename>id_origem</rename>
         <update>N</update>
       </value>
-      <schema>dw</schema>
-      <table>fato_turma</table>
     </lookup>
-    <commit>1000</commit>
-    <update_bypassed>N</update_bypassed>
-    <connection>universidade_dw</connection>
     <distribute>Y</distribute>
     <copies>1</copies>
     <GUI>
-      <xloc>592</xloc>
-      <yloc>256</yloc>
+      <xloc>1008</xloc>
+      <yloc>176</yloc>
     </GUI>
     <partitioning>
       <method>none</method>
@@ -165,6 +307,26 @@ JOIN dw.dim_semestre s
   <order>
     <hop>
       <from>Extrair fatos das turmas CSV</from>
+      <to>Ordenar fatos CSV</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ler fatos CSV existentes</from>
+      <to>Ordenar fatos existentes</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ordenar fatos existentes</from>
+      <to>Comparar fatos</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ordenar fatos CSV</from>
+      <to>Comparar fatos</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Comparar fatos</from>
       <to>Carregar fato_turma</to>
       <enabled>Y</enabled>
     </hop>

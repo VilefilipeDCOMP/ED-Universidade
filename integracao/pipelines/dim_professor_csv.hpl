@@ -20,7 +20,7 @@
     <name>Ler docentes da UFS</name>
     <filename>${PROJECT_HOME}/data/raw/doc-csv-docentes-da-ufs.csv</filename>
     <include_filename>N</include_filename>
-    <rownum_field/>
+    <rownum_field>linha_csv</rownum_field>
     <header>Y</header>
     <separator>,</separator>
     <enclosure>"</enclosure>
@@ -174,12 +174,30 @@
         <length>-2</length>
         <precision>-2</precision>
       </field>
+      <field>
+        <name>nome_normalizado</name>
+        <rename/>
+        <length>-2</length>
+        <precision>-2</precision>
+      </field>
+      <field>
+        <name>fonte_origem</name>
+        <rename/>
+        <length>-2</length>
+        <precision>-2</precision>
+      </field>
+      <field>
+        <name>id_origem</name>
+        <rename/>
+        <length>-2</length>
+        <precision>-2</precision>
+      </field>
       <select_unspecified>N</select_unspecified>
     </fields>
     <distribute>Y</distribute>
     <copies>1</copies>
     <GUI>
-      <xloc>480</xloc>
+      <xloc>1056</xloc>
       <yloc>480</yloc>
     </GUI>
     <partitioning>
@@ -241,7 +259,7 @@ var id_origem = nome_normalizado;</jsScript_script>
     <distribute>Y</distribute>
     <copies>1</copies>
     <GUI>
-      <xloc>704</xloc>
+      <xloc>448</xloc>
       <yloc>480</yloc>
     </GUI>
     <partitioning>
@@ -251,20 +269,180 @@ var id_origem = nome_normalizado;</jsScript_script>
     <attributes/>
   </transform>
   <transform>
-    <type>InsertUpdate</type>
+    <type>SortRows</type>
+    <name>Ordenar professores CSV</name>
+    <fields>
+      <field>
+        <name>id_origem</name>
+        <ascending>Y</ascending>
+        <case_sensitive>Y</case_sensitive>
+        <collator_enabled>N</collator_enabled>
+        <collator_strength>0</collator_strength>
+        <presorted>N</presorted>
+      </field>
+      <field>
+        <name>linha_csv</name>
+        <ascending>N</ascending>
+        <case_sensitive>N</case_sensitive>
+        <collator_enabled>N</collator_enabled>
+        <collator_strength>0</collator_strength>
+        <presorted>N</presorted>
+      </field>
+    </fields>
+    <directory>${java.io.tmpdir}</directory>
+    <sort_prefix>out</sort_prefix>
+    <sort_size>1000000</sort_size>
+    <unique_rows>N</unique_rows>
+    <compress>N</compress>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>656</xloc>
+      <yloc>480</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <transform>
+    <type>Unique</type>
+    <name>Deduplicar professores CSV</name>
+    <count_rows>N</count_rows>
+    <count_field/>
+    <fields>
+      <field>
+        <name>id_origem</name>
+        <case_insensitive>N</case_insensitive>
+      </field>
+    </fields>
+    <reject_duplicate_row>N</reject_duplicate_row>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>864</xloc>
+      <yloc>480</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <transform>
+    <type>TableInput</type>
+    <name>Ler professores CSV existentes</name>
+    <sql>SELECT nome, jornada_trabalho, formacao, lotacao, nome_normalizado, fonte_origem, id_origem
+FROM dw.dim_professor
+WHERE fonte_origem = 'CSV';</sql>
+    <limit>0</limit>
+    <execute_each_row>N</execute_each_row>
+    <variables_active>N</variables_active>
+    <connection>universidade_dw</connection>
+    <lookup/>
+    <sql_from_file/>
+    <use_named_parameters>Y</use_named_parameters>
+    <specify_fields>N</specify_fields>
+    <validate_specified_fields>N</validate_specified_fields>
+    <fields/>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>864</xloc>
+      <yloc>320</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <transform>
+    <type>SortRows</type>
+    <name>Ordenar professores existentes</name>
+    <fields>
+      <field>
+        <name>id_origem</name>
+        <ascending>Y</ascending>
+        <case_sensitive>Y</case_sensitive>
+        <collator_enabled>N</collator_enabled>
+        <collator_strength>0</collator_strength>
+        <presorted>N</presorted>
+      </field>
+    </fields>
+    <directory>${java.io.tmpdir}</directory>
+    <sort_prefix>out</sort_prefix>
+    <sort_size>1000000</sort_size>
+    <unique_rows>N</unique_rows>
+    <compress>N</compress>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>1056</xloc>
+      <yloc>320</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <transform>
+    <type>MergeRows</type>
+    <name>Comparar professores</name>
+    <flag_field>operacao_carga</flag_field>
+    <keys>
+      <key>fonte_origem</key>
+      <key>id_origem</key>
+    </keys>
+    <values>
+      <value>nome</value>
+      <value>nome_normalizado</value>
+      <value>jornada_trabalho</value>
+      <value>formacao</value>
+      <value>lotacao</value>
+    </values>
+    <reference>Ordenar professores existentes</reference>
+    <compare>Select values</compare>
+    <align_input_layouts>Y</align_input_layouts>
+    <passthrough-fields/>
+    <distribute>Y</distribute>
+    <copies>1</copies>
+    <GUI>
+      <xloc>1264</xloc>
+      <yloc>400</yloc>
+    </GUI>
+    <partitioning>
+      <method>none</method>
+      <schema_name/>
+    </partitioning>
+    <attributes/>
+  </transform>
+  <transform>
+    <type>SynchronizeAfterMerge</type>
     <name>Carregar dim_professor</name>
+    <connection>universidade_dw</connection>
+    <commit>1000</commit>
+    <tablename_in_field>N</tablename_in_field>
+    <operation_order_field>operacao_carga</operation_order_field>
+    <use_batch>Y</use_batch>
+    <perform_lookup>N</perform_lookup>
+    <order_insert>new</order_insert>
+    <order_update>changed</order_update>
+    <order_delete/>
     <lookup>
+      <schema>dw</schema>
+      <table>dim_professor</table>
       <key>
-        <name>fonte_origem</name>
         <field>fonte_origem</field>
         <condition>=</condition>
-        <name2/>
+        <name>fonte_origem</name>
       </key>
       <key>
-        <name>id_origem</name>
         <field>id_origem</field>
         <condition>=</condition>
-        <name2/>
+        <name>id_origem</name>
       </key>
       <value>
         <name>nome</name>
@@ -301,17 +479,12 @@ var id_origem = nome_normalizado;</jsScript_script>
         <rename>id_origem</rename>
         <update>N</update>
       </value>
-      <schema>dw</schema>
-      <table>dim_professor</table>
     </lookup>
-    <commit>1000</commit>
-    <update_bypassed>N</update_bypassed>
-    <connection>universidade_dw</connection>
     <distribute>Y</distribute>
     <copies>1</copies>
     <GUI>
-      <xloc>944</xloc>
-      <yloc>480</yloc>
+      <xloc>1472</xloc>
+      <yloc>400</yloc>
     </GUI>
     <partitioning>
       <method>none</method>
@@ -322,16 +495,41 @@ var id_origem = nome_normalizado;</jsScript_script>
   <order>
     <hop>
       <from>Ler docentes da UFS</from>
-      <to>Select values</to>
-      <enabled>Y</enabled>
-    </hop>
-    <hop>
-      <from>Select values</from>
       <to>Normalizar nomes dos professores</to>
       <enabled>Y</enabled>
     </hop>
     <hop>
       <from>Normalizar nomes dos professores</from>
+      <to>Ordenar professores CSV</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ordenar professores CSV</from>
+      <to>Deduplicar professores CSV</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Deduplicar professores CSV</from>
+      <to>Select values</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ler professores CSV existentes</from>
+      <to>Ordenar professores existentes</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Ordenar professores existentes</from>
+      <to>Comparar professores</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Select values</from>
+      <to>Comparar professores</to>
+      <enabled>Y</enabled>
+    </hop>
+    <hop>
+      <from>Comparar professores</from>
       <to>Carregar dim_professor</to>
       <enabled>Y</enabled>
     </hop>

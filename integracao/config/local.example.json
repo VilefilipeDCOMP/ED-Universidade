@@ -49,6 +49,21 @@
       "name" : "DW_PASSWORD",
       "value" : "",
       "description" : ""
+    },
+    {
+      "name" : "MONGO_HOST",
+      "value" : "",
+      "description" : ""
+    },
+    {
+      "name" : "MONGO_PORT",
+      "value" : "27017",
+      "description" : ""
+    },
+    {
+      "name" : "MONGO_DATABASE",
+      "value" : "",
+      "description" : ""
     }
   ]
 }
