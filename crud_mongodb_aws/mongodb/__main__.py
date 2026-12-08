@@ -77,7 +77,9 @@ def formatar_valor(campo, valor, *, texto_nulo="—"):
     if campo == "senha":
         return "••••••••" if valor else texto_nulo
     if isinstance(valor, datetime):
-        return valor.astimezone(timezone.utc).strftime("%Y-%m-%d")
+        if valor.tzinfo is not None:
+            valor = valor.astimezone(timezone.utc)
+        return valor.strftime("%Y-%m-%d")
     if isinstance(valor, date):
         return valor.isoformat()
     if isinstance(valor, list):
@@ -390,7 +392,7 @@ def main():
     if not uri:
         parser.error("Configure MONGODB_URI no .env ou no ambiente.")
     try:
-        with MongoClient(uri, serverSelectionTimeoutMS=6000) as cliente:
+        with MongoClient(uri, serverSelectionTimeoutMS=6000, tz_aware=True) as cliente:
             banco = cliente.get_default_database()
             banco.command("ping")
             if args.inicializar:
