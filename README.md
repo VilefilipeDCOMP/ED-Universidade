@@ -14,13 +14,13 @@ Luiz Manoel Rosa Nunes Meneses
 ## Parte 1 — PostgreSQL
 
 - [Código do CRUD PostgreSQL](conexao_crud_aws/)
-- Vídeo demonstrativo — [Adicionar link]
+- [Vídeo demonstrativo](https://drive.google.com/drive/folders/1AHeIFy43bLjLZm_Iqiwei-k2zqVzm86j?usp=sharing)
 
 ## Parte 2 — MongoDB
 
 - [Código do CRUD MongoDB](crud_mongodb_aws/)
 - [Relatório de mapeamento das 16 coleções](crud_mongodb_aws/mongodb/README.md#esquema-das-coleções)
-- Vídeo demonstrativo — [Adicionar link]
+- [Vídeo demonstrativo](https://drive.google.com/drive/folders/1AHeIFy43bLjLZm_Iqiwei-k2zqVzm86j?usp=sharing)
 
 ## Parte 3 — Data Warehouse
 
